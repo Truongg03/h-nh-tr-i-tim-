@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Form with Bokeh and Heart Animation</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for Heart Icon -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            margin: 0;
+        }
+        .login-container {
+            max-width: 400px;
+            width: 100%;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .login-container.hidden {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+        .heart-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 100, 100, 0.3), rgba(0, 0, 0, 0.9));
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        .heart-container.visible {
+            display: flex;
+            opacity: 1;
+        }
+        .heart {
+            font-size: 120px;
+            cursor: pointer;
+            animation: pulse 1.5s infinite ease-in-out, colorChange 6s infinite ease-in-out;
+            filter: drop-shadow(0 0 20px rgba(255, 77, 77, 0.8));
+            transition: transform 0.3s ease;
+            z-index: 2;
+        }
+        .heart:hover {
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 30px rgba(255, 77, 77, 1));
+        }
+        @keyframes colorChange {
+            0% { color: #ff4d4d; }
+            33% { color: #ff99cc; }
+            66% { color: #cc99ff; }
+            100% { color: #ff4d4d; }
+        }
+        .message {
+            display: none;
+            color: #fff;
+            font-size: 2.5rem;
+            font-family: 'Arial', sans-serif;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            animation: fadeInUp 1s ease-out;
+            z-index: 2;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .heart-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .particle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, rgba(255, 100, 100, 0.8), rgba(255, 100, 100, 0));
+            border-radius: 50%;
+            animation: float 4s infinite ease-in-out;
+            opacity: 0.8;
+            transition: transform 0.2s ease;
+        }
+        @keyframes float {
+            0% {
+                transform: translate(0, 0);
+                opacity: 0.8;
+            }
+            50% {
+                transform: translate(calc(var(--x) * 1px), calc(var(--y) * -1px));
+                opacity: 0.5;
+            }
+            100% {
+                transform: translate(calc(var(--x) * 2px), calc(var(--y) * -2px));
+                opacity: 0;
+            }
+        }
+        .small-heart {
+            position: absolute;
+            font-size: 20px;
+            color: #ff6666;
+            animation: floatHeart 5s infinite ease-in-out;
+            opacity: 0.7;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(255, 77, 77, 0.5));
+            transition: transform 0.2s ease;
+        }
+        @keyframes floatHeart {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 0.7;
+            }
+            50% {
+                transform: translate(calc(var(--x) * 1.5px), calc(var(--y) * -1.5px)) rotate(180deg);
+                opacity: 0.4;
+            }
+            100% {
+                transform: translate(calc(var(--x) * 3px), calc(var(--y) * -3px)) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        .burst-heart {
+            position: absolute;
+            font-size: 15px;
+            color: #ff4d4d;
+            animation: burst 1.5s ease-out forwards;
+            opacity: 0.9;
+            pointer-events: none;
+        }
+        @keyframes burst {
+            0% {
+                transform: translate(0, 0);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px));
+                opacity: 0;
+            }
+        }
+        #bokehCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Form -->
+    <div class="login-container" id="loginContainer">
+        <h2 class="text-center mb-4">Đăng Nhập</h2>
+        <form id="loginForm">
+            <div class="mb-3">
+                <label for="username" class="form-label">Tài khoản</label>
+                <input type="text" class="form-control" id="username" placeholder="Nhập tài khoản" required>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Mật khẩu</label>
+                <input type="password" class="form-control" id="password" placeholder="Nhập mật khẩu" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+        </form>
+    </div>
+
+    <!-- Heart Animation Container -->
+    <div class="heart-container" id="heartContainer">
+        <canvas id="bokehCanvas"></canvas>
+        <div class="heart-particles" id="particles"></div>
+        <i class="fas fa-heart heart" id="heart"></i>
+        <div class="message" id="message">Huyền xinh Yêu</div>
+    </div>
+
+    <!-- Audio Element -->
+    <audio id="heartSound" src="https://cdn.pixabay.com/audio/2023/01/11/audio_3f2e3655e3.mp3"></audio>
+
+    <!-- Bootstrap JS and Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Messages array for cycling
+        const messages = [
+            "Huyền xinh Yêu",
+            "Huyền Dễ Thương",
+            "Huyền Đáng iuu",
+            "Huyền xinh gái",
+            "Huyền là của Trường Nguyễn",
+            "Trường Nguyễn Yêu Huyền "
+        ];
+        let messageIndex = 0;
+
+        // Bokeh effect
+        const canvas = document.getElementById('bokehCanvas');
+        const ctx = canvas.getContext('2d');
+        let particlesArray = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class BokehParticle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 10 + 5;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2;
+                this.opacity = Math.random() * 0.5 + 0.3;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                this.opacity -= 0.001;
+                if (this.opacity < 0) this.opacity = 0.5 + Math.random() * 0.5;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 200, 200, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        function initBokeh() {
+            particlesArray = [];
+            for (let i = 0; i < 50; i++) {
+                particlesArray.push(new BokehParticle());
+            }
+        }
+
+        function animateBokeh() {
+            if (document.getElementById('heartContainer').classList.contains('visible')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particlesArray.forEach(particle => {
+                    particle.update();
+                    particle.draw();
+                });
+            }
+            requestAnimationFrame(animateBokeh);
+        }
+
+        // Handle form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            // Simple static login check
+            if (username === 'ngoanxinhiu' && password === '1') {
+                const loginContainer = document.getElementById('loginContainer');
+                const heartContainer = document.getElementById('heartContainer');
+
+                // Fade out login form
+                loginContainer.classList.add('hidden');
+
+                // Fade in heart container and start bokeh
+                setTimeout(() => {
+                    heartContainer.classList.add('visible');
+                    initBokeh();
+                    animateBokeh();
+                }, 500);
+
+                // Create particle effects
+                const particlesContainer = document.getElementById('particles');
+                for (let i = 0; i < 30; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = `${Math.random() * 100}%`;
+                    particle.style.top = `${Math.random() * 100}%`;
+                    particle.style.animationDelay = `${Math.random() * 3}s`;
+                    particle.style.setProperty('--x', (Math.random() - 0.5) * 200);
+                    particle.style.setProperty('--y', (Math.random() - 0.5) * 200);
+                    particlesContainer.appendChild(particle);
+                }
+
+                // Create small heart effects
+                for (let i = 0; i < 15; i++) {
+                    const smallHeart = document.createElement('i');
+                    smallHeart.className = 'fas fa-heart small-heart';
+                    smallHeart.style.left = `${Math.random() * 100}%`;
+                    smallHeart.style.top = `${Math.random() * 100}%`;
+                    smallHeart.style.animationDelay = `${Math.random() * 4}s`;
+                    smallHeart.style.setProperty('--x', (Math.random() - 0.5) * 300);
+                    smallHeart.style.setProperty('--y', (Math.random() - 0.5) * 300);
+                    particlesContainer.appendChild(smallHeart);
+                }
+            } else {
+                alert('Tài khoản hoặc mật khẩu không đúng!');
+            }
+        });
+
+        // Handle heart click
+        document.getElementById('heart').addEventListener('click', function(e) {
+            const message = document.getElementById('message');
+            const heartSound = document.getElementById('heartSound');
+
+            // Play heart sound
+            heartSound.play().then(() => {
+                console.log('Heart sound played successfully');
+            }).catch(err => {
+                console.error('Failed to play heart sound:', err);
+            });
+
+            // Update message
+            message.textContent = messages[messageIndex];
+            message.style.display = 'block';
+            messageIndex = (messageIndex + 1) % messages.length;
+
+            // Create burst heart effect
+            const particlesContainer = document.getElementById('particles');
+            const heartRect = this.getBoundingClientRect();
+            const heartX = heartRect.left + heartRect.width / 2;
+            const heartY = heartRect.top + heartRect.height / 2;
+
+            for (let i = 0; i < 10; i++) {
+                const burstHeart = document.createElement('i');
+                burstHeart.className = 'fas fa-heart burst-heart';
+                burstHeart.style.left = `${heartX}px`;
+                burstHeart.style.top = `${heartY}px`;
+                const angle = Math.random() * 2 * Math.PI;
+                const distance = 100 + Math.random() * 100;
+                burstHeart.style.setProperty('--x', Math.cos(angle) * distance);
+                burstHeart.style.setProperty('--y', Math.sin(angle) * distance);
+                burstHeart.style.animationDelay = `${Math.random() * 0.5}s`;
+                particlesContainer.appendChild(burstHeart);
+
+                // Remove burst hearts after animation
+                setTimeout(() => burstHeart.remove(), 1500);
+            }
+        });
+
+        // Parallax effect on mouse move
+        document.addEventListener('mousemove', function(e) {
+            const particles = document.querySelectorAll('.particle, .small-heart');
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            const moveX = (e.clientX - centerX) / 50;
+            const moveY = (e.clientY - centerY) / 50;
+
+            particles.forEach(particle => {
+                const offsetX = (Math.random() - 0.5) * moveX;
+                const offsetY = (Math.random() - 0.5) * moveY;
+                particle.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+            });
+        });
+    </script>
+</body>
+</html>
